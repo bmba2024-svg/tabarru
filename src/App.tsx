@@ -157,7 +157,7 @@ export default function App() {
     const verifiedAdmin = adminUser?.email?.toLowerCase() === ADMIN_EMAIL && Boolean(adminUser.email_confirmed_at);
     return <div className="app-shell admin-shell">
       <header className="topbar"><a className="brand" href="/" onClick={e=>{e.preventDefault();window.location.href="/";}}><img className="brand-mark" src="/logo.svg" alt="شعار تبرع"/><span><b>إدارة تبرع</b><small>منطقة خاصة بالمدير</small></span></a>
-        {verifiedAdmin && <button className="top-link" onClick={()=>void supabase?.auth.signOut()}><LogOut size={17}/> تسجيل الخروج</button>}
+        {verifiedAdmin && <button className="top-link" onClick={()=>{if(supabase) void supabase.auth.signOut();}}><LogOut size={17}/> تسجيل الخروج</button>}
       </header>
       <main className="admin-main">
         <div className="page-heading"><span className="eyebrow"><LockKeyhole size={15}/> دخول خاص ومقيّد</span><h1>لوحة إدارة طلبات الاستعادة</h1><p>هذه الصفحة مخصصة لحساب المدير المصرّح له فقط.</p></div>
@@ -167,7 +167,7 @@ export default function App() {
           <h2>{adminUser ? "هذا الحساب غير مخوّل" : "تسجيل دخول المدير"}</h2>
           <p>{adminUser ? "الحساب الحالي لا يملك صلاحية إدارة المنصة. سجّل الخروج ثم استخدم بريد المدير المعتمد." : "سنرسل رابط دخول لمرة واحدة إلى بريد المدير المعتمد. لن يظهر هذا الخيار للزوار في صفحات الموقع."}</p>
           {adminNotice && <div className="alert">{adminNotice}</div>}
-          {adminUser ? <button className="primary-btn submit-btn" onClick={()=>void supabase.auth.signOut()}><LogOut size={18}/> تسجيل الخروج</button> : <button className="primary-btn submit-btn" disabled={adminLoading} onClick={()=>void sendAdminMagicLink()}>{adminLoading ? "جارٍ الإرسال..." : "إرسال رابط الدخول إلى بريدي"} <ArrowLeft size={18}/></button>}
+          {adminUser ? <button className="primary-btn submit-btn" onClick={()=>{if(supabase) void supabase.auth.signOut();}}><LogOut size={18}/> تسجيل الخروج</button> : <button className="primary-btn submit-btn" disabled={adminLoading} onClick={()=>void sendAdminMagicLink()}>{adminLoading ? "جارٍ الإرسال..." : "إرسال رابط الدخول إلى بريدي"} <ArrowLeft size={18}/></button>}
         </section>}
         {verifiedAdmin && <section className="admin-content">
           <div className="admin-toolbar"><div><strong>طلبات استعادة الملكية</strong><small>مسجل الدخول: {ADMIN_EMAIL}</small></div><button className="secondary-btn" disabled={adminLoading} onClick={()=>void refreshAdminRequests()}><RefreshCw size={16}/> تحديث</button></div>
