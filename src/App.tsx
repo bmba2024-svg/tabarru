@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowLeft, BadgeCheck, Droplet, HeartHandshake, MapPin, MessageCircle, Phone, Search, ShieldCheck, UserPlus, Users, X } from "lucide-react";
+import { Activity, ArrowLeft, Droplet, HeartHandshake, MapPin, MessageCircle, Phone, Search, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Governorate = { id: string; name_ar: string };
