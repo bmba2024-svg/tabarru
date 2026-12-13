@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "تبرع | متبرعو الدم في اليمن",
+  "short_name": "تبرع",
+  "description": "منصة تسهّل الوصول إلى متبرعي الدم في اليمن.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6faf7",
+  "theme_color": "#087f5b",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
