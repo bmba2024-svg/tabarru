@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowLeft, MapPin, MessageCircle, Phone, Search, ShieldCheck, UserPlus, Users } from "lucide-react";
+import { Activity, ArrowLeft, MapPin, MessageCircle, Phone, Search, ShieldCheck, UserPlus, Users, LockKeyhole, LogOut, CheckCircle2, XCircle, RefreshCw } from "lucide-react";
+import type { User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Governorate = { id: string; name_ar: string };
 type District = { id: string; governorate_id: string; name_ar: string };
 type Donor = { id: string; full_name: string; blood_type: string; governorate_name: string; district_name: string; last_donation_date: string | null; phone: string | null; whatsapp: string | null; notes: string | null };
+type RecoveryRequest = { id: string; full_name: string; registered_phone: string; contact_phone: string; reason: string; status: "pending" | "approved" | "rejected"; admin_notes: string | null; created_at: string; reviewed_at: string | null };
+const ADMIN_EMAIL = "m.m.farae7@gmail.com";
 
 const bloodTypes = ["A+","A-","B+","B-","AB+","AB-","O+","O-"];
 const emptyForm = { full_name:"", phone:"", whatsapp:"", blood_type:"", governorate_id:"", district_id:"", last_donation_date:"", notes:"", consent_to_publish:false, publish_phone:false, publish_whatsapp:false };
@@ -22,6 +25,12 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [adminUser, setAdminUser] = useState<User | null>(null);
+  const [adminRows, setAdminRows] = useState<RecoveryRequest[]>([]);
+  const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminNotice, setAdminNotice] = useState("");
+  const isAdminRoute = window.location.pathname === "/admin";
 
   useEffect(() => {
     if (!supabase) return;
@@ -36,6 +45,64 @@ export default function App() {
   }, []);
 
   const visibleDistricts = useMemo(() => districts.filter(d => d.governorate_id === (view === "register" ? form.governorate_id : governorateId)), [districts, governorateId, form.governorate_id, view]);
+
+  useEffect(() => {
+    if (!isAdminRoute || !supabase) return;
+    void supabase.auth.getSession().then(({ data }) => setAdminUser(data.session?.user ?? null));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAdminUser(session?.user ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, [isAdminRoute]);
+
+  useEffect(() => {
+    if (!isAdminRoute || !supabase || adminUser?.email?.toLowerCase() !== ADMIN_EMAIL || !adminUser.email_confirmed_at) return;
+    setAdminLoading(true);
+    void supabase.from("donor_recovery_requests").select("id,full_name,registered_phone,contact_phone,reason,status,admin_notes,created_at,reviewed_at").order("created_at", { ascending: false })
+      .then(({ data, error: requestError }) => {
+        if (requestError) setAdminNotice("تعذر تحميل الطلبات. تحقق من صلاحية المدير وتسجيل الدخول.");
+        else setAdminRows((data ?? []) as RecoveryRequest[]);
+        setAdminLoading(false);
+      });
+  }, [isAdminRoute, adminUser]);
+
+  async function sendAdminMagicLink() {
+    if (!supabase) return;
+    setAdminLoading(true); setAdminNotice("");
+    const { error: authError } = await supabase.auth.signInWithOtp({
+      email: ADMIN_EMAIL,
+      options: { emailRedirectTo: `${window.location.origin}/admin` }
+    });
+    setAdminNotice(authError ? "تعذر إرسال رابط الدخول. تحقق من إعداد البريد في Supabase." : "أرسلنا رابط دخول آمن إلى بريد المدير. افتح الرسالة من نفس الجهاز لإكمال الدخول.");
+    setAdminLoading(false);
+  }
+
+  async function refreshAdminRequests() {
+    if (!supabase) return;
+    setAdminLoading(true); setAdminNotice("");
+    const { data, error: requestError } = await supabase.from("donor_recovery_requests")
+      .select("id,full_name,registered_phone,contact_phone,reason,status,admin_notes,created_at,reviewed_at")
+      .order("created_at", { ascending: false });
+    if (requestError) setAdminNotice("تعذر تحديث القائمة. تأكد من أنك مسجل بحساب المدير.");
+    else setAdminRows((data ?? []) as RecoveryRequest[]);
+    setAdminLoading(false);
+  }
+
+  async function reviewRecoveryRequest(row: RecoveryRequest, status: "approved" | "rejected") {
+    if (!supabase) return;
+    setAdminLoading(true); setAdminNotice("");
+    const { error: updateError } = await supabase.from("donor_recovery_requests").update({
+      status,
+      admin_notes: adminNotes[row.id]?.trim() || null,
+      reviewed_at: new Date().toISOString()
+    }).eq("id", row.id);
+    if (updateError) setAdminNotice("لم يتم حفظ القرار. تحقق من صلاحية المدير وحاول مجدداً.");
+    else {
+      setAdminNotice(status === "approved" ? "تمت الموافقة على الطلب." : "تم رفض الطلب.");
+      await refreshAdminRequests();
+    }
+    setAdminLoading(false);
+  }
 
   async function searchDonors() {
     if (!supabase) return;
@@ -85,6 +152,38 @@ export default function App() {
   }
 
   const updateForm = (key: keyof typeof emptyForm, value: string | boolean) => setForm(current => ({ ...current, [key]: value }));
+
+  if (isAdminRoute) {
+    const verifiedAdmin = adminUser?.email?.toLowerCase() === ADMIN_EMAIL && Boolean(adminUser.email_confirmed_at);
+    return <div className="app-shell admin-shell">
+      <header className="topbar"><a className="brand" href="/" onClick={e=>{e.preventDefault();window.location.href="/";}}><img className="brand-mark" src="/logo.svg" alt="شعار تبرع"/><span><b>إدارة تبرع</b><small>منطقة خاصة بالمدير</small></span></a>
+        {verifiedAdmin && <button className="top-link" onClick={()=>void supabase?.auth.signOut()}><LogOut size={17}/> تسجيل الخروج</button>}
+      </header>
+      <main className="admin-main">
+        <div className="page-heading"><span className="eyebrow"><LockKeyhole size={15}/> دخول خاص ومقيّد</span><h1>لوحة إدارة طلبات الاستعادة</h1><p>هذه الصفحة مخصصة لحساب المدير المصرّح له فقط.</p></div>
+        {!supabase && <div className="alert error">اتصال قاعدة البيانات غير مهيأ.</div>}
+        {supabase && !verifiedAdmin && <section className="panel admin-login-panel">
+          <div className="admin-lock-icon"><LockKeyhole size={30}/></div>
+          <h2>{adminUser ? "هذا الحساب غير مخوّل" : "تسجيل دخول المدير"}</h2>
+          <p>{adminUser ? "الحساب الحالي لا يملك صلاحية إدارة المنصة. سجّل الخروج ثم استخدم بريد المدير المعتمد." : "سنرسل رابط دخول لمرة واحدة إلى بريد المدير المعتمد. لن يظهر هذا الخيار للزوار في صفحات الموقع."}</p>
+          {adminNotice && <div className="alert">{adminNotice}</div>}
+          {adminUser ? <button className="primary-btn submit-btn" onClick={()=>void supabase.auth.signOut()}><LogOut size={18}/> تسجيل الخروج</button> : <button className="primary-btn submit-btn" disabled={adminLoading} onClick={()=>void sendAdminMagicLink()}>{adminLoading ? "جارٍ الإرسال..." : "إرسال رابط الدخول إلى بريدي"} <ArrowLeft size={18}/></button>}
+        </section>}
+        {verifiedAdmin && <section className="admin-content">
+          <div className="admin-toolbar"><div><strong>طلبات استعادة الملكية</strong><small>مسجل الدخول: {ADMIN_EMAIL}</small></div><button className="secondary-btn" disabled={adminLoading} onClick={()=>void refreshAdminRequests()}><RefreshCw size={16}/> تحديث</button></div>
+          {adminNotice && <div className="alert">{adminNotice}</div>}
+          {adminLoading && <div className="panel admin-empty">جارٍ تحميل البيانات...</div>}
+          {!adminLoading && adminRows.length === 0 && <div className="panel admin-empty">لا توجد طلبات استعادة حتى الآن.</div>}
+          <div className="admin-request-list">{adminRows.map(row=><article className="panel admin-request-card" key={row.id}>
+            <div className="admin-request-head"><div><h2>{row.full_name}</h2><small>{new Date(row.created_at).toLocaleString("ar-YE")}</small></div><span className={`admin-status status-${row.status}`}>{row.status === "pending" ? "قيد المراجعة" : row.status === "approved" ? "تمت الموافقة" : "مرفوض"}</span></div>
+            <div className="admin-details"><p><b>الهاتف المسجل:</b> <a href={`tel:${row.registered_phone}`}>{row.registered_phone}</a></p><p><b>رقم التواصل الحالي:</b> <a href={`tel:${row.contact_phone}`}>{row.contact_phone}</a></p><p><b>تفاصيل إثبات الملكية:</b> {row.reason}</p></div>
+            <label className="admin-notes-label">ملاحظات الإدارة<textarea rows={2} value={adminNotes[row.id] ?? row.admin_notes ?? ""} onChange={e=>setAdminNotes(v=>({...v,[row.id]:e.target.value}))} placeholder="ملاحظات داخلية لا تظهر لصاحب الطلب"/></label>
+            {row.status === "pending" && <div className="admin-actions"><button className="admin-approve" disabled={adminLoading} onClick={()=>void reviewRecoveryRequest(row,"approved")}><CheckCircle2 size={17}/> موافقة</button><button className="admin-reject" disabled={adminLoading} onClick={()=>void reviewRecoveryRequest(row,"rejected")}><XCircle size={17}/> رفض</button></div>}
+          </article>)}</div>
+        </section>}
+      </main>
+    </div>;
+  }
 
   return <div className="app-shell">
     <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setView("home");}}><img className="brand-mark" src="/logo.svg" alt="شعار تبرّع"/><span><b>تبرع</b><small>قطرة منك.. حياة لغيرك</small></span></a><button className="top-link" onClick={()=>setView("search")}><Users size={17}/> المتبرعون</button></header>
