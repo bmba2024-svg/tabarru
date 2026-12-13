@@ -67,7 +67,7 @@ export default function App() {
   const updateForm = (key: keyof typeof emptyForm, value: string | boolean) => setForm(current => ({ ...current, [key]: value }));
 
   return <div className="app-shell">
-    <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setView("home");}}><span className="brand-mark"><Droplet size={25} fill="currentColor"/></span><span><b>تبرع</b><small>قطرة منك.. حياة لغيرك</small></span></a><button className="top-link" onClick={()=>setView("search")}><Users size={17}/> المتبرعون</button></header>
+    <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setView("home");}}><img className="brand-mark" src="/logo.svg" alt="شعار تبرّع"/><span><b>تبرع</b><small>قطرة منك.. حياة لغيرك</small></span></a><button className="top-link" onClick={()=>setView("search")}><Users size={17}/> المتبرعون</button></header>
     <main>
       {view === "home" && <section className="hero">
         <div className="hero-copy"><span className="eyebrow"><HeartHandshake size={16}/> منصة مجتمعية للتبرع بالدم</span><h1>قد تكون <em>قطرة دم</em><br/>سبباً في حياة إنسان.</h1><p>نقرّب المسافة بين من يحتاج إلى الدم ومن يستطيع التبرع به، في مختلف محافظات اليمن.</p><div className="hero-actions"><button className="primary-btn" onClick={()=>setView("register")}><UserPlus size={18}/> سجّل كمتبرع</button><button className="secondary-btn" onClick={()=>setView("search")}><Search size={18}/> ابحث عن متبرع</button></div><div className="trust-note"><ShieldCheck size={16}/> بياناتك لا تُعرض إلا بموافقتك</div></div>
@@ -85,7 +85,7 @@ export default function App() {
         {error && <div className="alert error">{error}</div>}<button className="primary-btn submit-btn" disabled={loading}>{loading?"جارٍ حفظ البيانات...":"حفظ بياناتي كمتبرع"} <ArrowLeft size={18}/></button></form></section>}
       {view === "home" && <section className="how-section"><div className="section-title"><span className="eyebrow">خطوات بسيطة.. أثر كبير</span><h2>كيف تعمل منصة تبرع؟</h2></div><div className="steps-grid"><article><span className="step-icon"><UserPlus/></span><b>١. سجّل بياناتك</b><p>أدخل معلوماتك وفصيلة دمك وحدد ما تسمح بمشاركته.</p></article><article><span className="step-icon"><Search/></span><b>٢. ابحث بسهولة</b><p>ابحث حسب المحافظة والمديرية وفصيلة الدم.</p></article><article><span className="step-icon"><HeartHandshake/></span><b>٣. تواصل بأمان</b><p>تواصل مع المتبرع مباشرة عبر وسائل الاتصال المتاحة.</p></article></div></section>}
     </main>
-    <footer><div className="footer-brand"><Droplet size={19} fill="currentColor"/> تبرع</div><span>منصة مجتمعية لتسهيل الوصول إلى متبرعي الدم في اليمن</span><small>تبرع ليست جهة طبية، ولا تتحقق من أهلية التبرع. يرجى استشارة المختصين قبل التبرع.</small></footer>
+    <footer><div className="footer-brand"><img className="footer-logo" src="/logo.svg" alt=""/> تبرع</div><span>منصة مجتمعية لتسهيل الوصول إلى متبرعي الدم في اليمن</span><small>تبرع ليست جهة طبية، ولا تتحقق من أهلية التبرع. يرجى استشارة المختصين قبل التبرع.</small></footer>
     {!isSupabaseConfigured && <div className="setup-banner"><Activity size={17}/> الواجهة جاهزة، وبانتظار إعداد مفاتيح اتصال قاعدة بيانات Tabarru.</div>}
   </div>;
 }
