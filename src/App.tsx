@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Activity, ArrowLeft, Droplet, HeartHandshake, MapPin, MessageCircle, Phone, Search, ShieldCheck, UserPlus, Users } from "lucide-react";
+import { Activity, ArrowLeft, MapPin, MessageCircle, Phone, Search, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Governorate = { id: string; name_ar: string };
@@ -69,9 +69,19 @@ export default function App() {
   return <div className="app-shell">
     <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setView("home");}}><img className="brand-mark" src="/logo.svg" alt="شعار تبرّع"/><span><b>تبرع</b><small>قطرة منك.. حياة لغيرك</small></span></a><button className="top-link" onClick={()=>setView("search")}><Users size={17}/> المتبرعون</button></header>
     <main>
-      {view === "home" && <section className="hero">
-        <div className="hero-copy"><span className="eyebrow"><HeartHandshake size={16}/> منصة مجتمعية للتبرع بالدم</span><h1>قد تكون <em>قطرة دم</em><br/>سبباً في حياة إنسان.</h1><p>نقرّب المسافة بين من يحتاج إلى الدم ومن يستطيع التبرع به، في مختلف محافظات اليمن.</p><div className="hero-actions"><button className="primary-btn" onClick={()=>setView("register")}><UserPlus size={18}/> سجّل كمتبرع</button><button className="secondary-btn" onClick={()=>setView("search")}><Search size={18}/> ابحث عن متبرع</button></div><div className="trust-note"><ShieldCheck size={16}/> بياناتك لا تُعرض إلا بموافقتك</div></div>
-        <div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="blood-drop"><Droplet size={92} fill="currentColor" strokeWidth={1.2}/><span>حياة</span></div><div className="float-card card-top"><span className="pulse-dot"/> التبرع ينقذ الأرواح</div><div className="float-card card-bottom"><HeartHandshake size={20}/> كن سبباً في الأمل</div></div>
+      {view === "home" && <section className="home-choices" aria-label="الخدمات الرئيسية">
+        <button className="choice-card choice-register" onClick={()=>setView("register")}>
+          <span className="choice-icon"><UserPlus size={34} strokeWidth={1.8}/></span>
+          <span className="choice-title">إضافة معلوماتك</span>
+          <span className="choice-description">سجّل بياناتك لتكون ضمن قائمة المتبرعين.</span>
+          <span className="choice-arrow"><ArrowLeft size={19}/></span>
+        </button>
+        <button className="choice-card choice-search" onClick={()=>setView("search")}>
+          <span className="choice-icon"><Search size={36} strokeWidth={1.8}/></span>
+          <span className="choice-title">المتبرعون</span>
+          <span className="choice-description">ابحث عن متبرع حسب المحافظة والمديرية وفصيلة الدم.</span>
+          <span className="choice-arrow"><ArrowLeft size={19}/></span>
+        </button>
       </section>}
       {view !== "home" && <div className="page-heading"><button className="back-btn" onClick={()=>setView("home")}><ArrowLeft size={18}/> الرئيسية</button><span className="eyebrow">منصة تبرع بالدم في اليمن</span><h1>{view === "search" ? "ابحث عن متبرع" : "أضف معلوماتك كمتبرع"}</h1><p>{view === "search" ? "اختر المحافظة والمديرية وفصيلة الدم للوصول إلى المتبرعين." : "ساهم في مساعدة المرضى بتسجيل بياناتك ومشاركة ما تسمح بنشره فقط."}</p></div>}
       {view === "search" && <section className="panel">
@@ -83,7 +93,7 @@ export default function App() {
       {view === "register" && <section className="panel form-panel"><form onSubmit={submitDonor}><div className="form-grid"><label>الاسم الكامل<input required minLength={3} value={form.full_name} onChange={e=>updateForm("full_name",e.target.value)} placeholder="اكتب اسمك الكامل"/></label><label>رقم الهاتف<input required type="tel" value={form.phone} onChange={e=>updateForm("phone",e.target.value)} placeholder="مثال: 7xxxxxxxx"/></label><label>رقم واتساب (اختياري)<input type="tel" value={form.whatsapp} onChange={e=>updateForm("whatsapp",e.target.value)} placeholder="رقم واتساب"/></label><label>فصيلة الدم<select required value={form.blood_type} onChange={e=>updateForm("blood_type",e.target.value)}><option value="">اختر فصيلة الدم</option>{bloodTypes.map(b=><option key={b}>{b}</option>)}</select></label><label>المحافظة<select required value={form.governorate_id} onChange={e=>{updateForm("governorate_id",e.target.value);updateForm("district_id","");}}><option value="">اختر المحافظة</option>{governorates.map(g=><option key={g.id} value={g.id}>{g.name_ar}</option>)}</select></label><label>المديرية<select value={form.district_id} onChange={e=>updateForm("district_id",e.target.value)} disabled={!form.governorate_id}><option value="">اختر المديرية (اختياري)</option>{visibleDistricts.map(d=><option key={d.id} value={d.id}>{d.name_ar}</option>)}</select></label><label>تاريخ آخر تبرع<input type="date" value={form.last_donation_date} onChange={e=>updateForm("last_donation_date",e.target.value)}/></label><label className="full">ملاحظات صحية (اختيارية وخاصة)<textarea rows={3} value={form.notes} onChange={e=>updateForm("notes",e.target.value)} placeholder="هذه الملاحظات لا تظهر للزوار."/></label></div>
         <div className="consent-box"><strong><ShieldCheck size={18}/> الخصوصية والموافقة</strong><p>بموافقتك، تسمح بعرض اسمك وفصيلة دمك وموقعك في نتائج البحث. رقم الهاتف وواتساب لا يظهران إلا إذا اخترت ذلك بشكل منفصل. الملاحظات الصحية خاصة ولا تُعرض.</p><label className="check"><input type="checkbox" required checked={form.consent_to_publish} onChange={e=>updateForm("consent_to_publish",e.target.checked)}/> أوافق على نشر ملف المتبرع بالمعلومات الأساسية أعلاه.</label><label className="check"><input type="checkbox" checked={form.publish_phone} onChange={e=>updateForm("publish_phone",e.target.checked)}/> أوافق على إظهار رقم هاتفي للباحثين.</label><label className="check"><input type="checkbox" checked={form.publish_whatsapp} onChange={e=>updateForm("publish_whatsapp",e.target.checked)}/> أوافق على إظهار رقم واتساب للباحثين.</label></div>
         {error && <div className="alert error">{error}</div>}<button className="primary-btn submit-btn" disabled={loading}>{loading?"جارٍ حفظ البيانات...":"حفظ بياناتي كمتبرع"} <ArrowLeft size={18}/></button></form></section>}
-      {view === "home" && <section className="how-section"><div className="section-title"><span className="eyebrow">خطوات بسيطة.. أثر كبير</span><h2>كيف تعمل منصة تبرع؟</h2></div><div className="steps-grid"><article><span className="step-icon"><UserPlus/></span><b>١. سجّل بياناتك</b><p>أدخل معلوماتك وفصيلة دمك وحدد ما تسمح بمشاركته.</p></article><article><span className="step-icon"><Search/></span><b>٢. ابحث بسهولة</b><p>ابحث حسب المحافظة والمديرية وفصيلة الدم.</p></article><article><span className="step-icon"><HeartHandshake/></span><b>٣. تواصل بأمان</b><p>تواصل مع المتبرع مباشرة عبر وسائل الاتصال المتاحة.</p></article></div></section>}
+      
     </main>
     <footer><div className="footer-brand"><img className="footer-logo" src="/logo.svg" alt=""/> تبرع</div><span>منصة مجتمعية لتسهيل الوصول إلى متبرعي الدم في اليمن</span><small>تبرع ليست جهة طبية، ولا تتحقق من أهلية التبرع. يرجى استشارة المختصين قبل التبرع.</small></footer>
     {!isSupabaseConfigured && <div className="setup-banner"><Activity size={17}/> الواجهة جاهزة، وبانتظار إعداد مفاتيح اتصال قاعدة بيانات Tabarru.</div>}
