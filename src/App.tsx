@@ -206,7 +206,7 @@ export default function App() {
           <div className="admin-toolbar"><div><strong>إدارة طلبات المتبرعين</strong><small>طلبات الاستعادة والحذف — {ADMIN_EMAIL}</small></div><button className="secondary-btn" disabled={adminLoading} onClick={()=>void refreshAdminRequests()}><RefreshCw size={16}/> تحديث</button></div>
           {adminNotice && <div className="alert">{adminNotice}</div>}
           {adminLoading && <div className="panel admin-empty">جارٍ تحميل البيانات...</div>}
-          {!adminLoading && adminRows.length === 0 && <div className="panel admin-empty">لا توجد طلبات استعادة حتى الآن.</div>}
+          {!adminLoading && adminRows.length === 0 && deletionRows.length === 0 && <div className="panel admin-empty">لا توجد طلبات حالياً.</div>}
           <div className="admin-request-list">{adminRows.map(row=><article className="panel admin-request-card" key={row.id}>
             <div className="admin-request-head"><div><h2>{row.full_name}</h2><small>{new Date(row.created_at).toLocaleString("ar-YE")}</small></div><span className={`admin-status status-${row.status}`}>{row.status === "pending" ? "قيد المراجعة" : row.status === "approved" ? "تمت الموافقة" : "مرفوض"}</span></div>
             <div className="admin-details"><p><b>الهاتف المسجل:</b> <a href={`tel:${row.registered_phone}`}>{row.registered_phone}</a></p><p><b>رقم التواصل الحالي:</b> <a href={`tel:${row.contact_phone}`}>{row.contact_phone}</a></p><p><b>تفاصيل إثبات الملكية:</b> {row.reason}</p></div>
