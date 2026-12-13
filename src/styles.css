@@ -29,3 +29,35 @@
 .home-recovery-link strong{color:#087d5b;text-decoration:underline;text-underline-offset:4px}
 .home-recovery-link:hover{background:#edf7f1}
 .recovery-grid{margin-top:20px}
+
+.admin-main{max-width:1000px;min-height:calc(100vh - 150px);padding-top:24px;padding-bottom:70px}
+.admin-main .page-heading{padding-top:30px}
+.admin-login-panel{max-width:520px;margin:20px auto 70px;text-align:center;padding:34px}
+.admin-lock-icon{width:64px;height:64px;margin:0 auto 14px;display:grid;place-items:center;border-radius:20px;background:#e8f6ee;color:#087d5b}
+.admin-login-panel h2{font-size:22px;margin:8px 0;color:#173f32}
+.admin-login-panel>p{font-size:14px;line-height:1.9;color:#71877d}
+.admin-content{margin:20px 0 70px}
+.admin-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;padding:15px 18px;border:1px solid #e0ece5;border-radius:16px;background:#fff}
+.admin-toolbar>div{display:flex;flex-direction:column;gap:4px;color:#1d4938}
+.admin-toolbar small{font-size:12px;color:#84968e}
+.admin-request-list{display:grid;gap:14px}
+.admin-request-card{margin:0;padding:20px}
+.admin-request-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.admin-request-head h2{font-size:19px;margin:0 0 4px;color:#173f32}
+.admin-request-head small{color:#899a92;font-size:12px}
+.admin-status{font-size:12px;font-weight:700;border-radius:30px;padding:6px 11px;white-space:nowrap;background:#f2f4f3;color:#63736b}
+.status-pending{background:#fff6e7;color:#9a6a18}
+.status-approved{background:#e9f7ef;color:#18734d}
+.status-rejected{background:#fff0ee;color:#ad4a43}
+.admin-details{margin:16px 0;color:#526e62;font-size:14px;line-height:1.8}
+.admin-details p{margin:6px 0;overflow-wrap:anywhere}
+.admin-details a{color:#087d5b;text-decoration:none;direction:ltr;unicode-bidi:embed}
+.admin-notes-label{display:flex;flex-direction:column;gap:7px;color:#4b685d;font-size:13px;font-weight:600}
+.admin-notes-label textarea{width:100%;resize:vertical;border:1px solid #dce9e1;border-radius:11px;padding:11px;background:#fbfdfc;color:#25483b}
+.admin-actions{display:flex;gap:10px;margin-top:14px}
+.admin-actions button{border:0;border-radius:11px;padding:10px 17px;display:inline-flex;align-items:center;gap:7px;font:inherit;font-weight:700}
+.admin-approve{background:#e8f6ee;color:#14734f}
+.admin-reject{background:#fff0ee;color:#b44941}
+.admin-actions button:disabled{opacity:.55}
+.admin-empty{text-align:center;color:#71877d;padding:28px}
+@media(max-width:520px){.admin-main{padding-left:14px;padding-right:14px}.admin-toolbar{align-items:flex-start}.admin-request-card{padding:15px}.admin-request-head h2{font-size:17px}.admin-actions button{flex:1;justify-content:center;padding:10px 8px}}
