@@ -24,3 +24,8 @@
 .home-message p strong{color:#087d5b;font-weight:700}
 .home-message small{display:block;margin-top:5px;color:#879b91;font-size:12px}
 @media(max-width:620px){.home-choices:before{inset:12% 5%;opacity:.045}.home-message{margin:-12px 4px 35px;padding:15px 12px 17px}.home-message p{font-size:15px}}
+
+.home-recovery-link{display:block;margin:-32px auto 42px;border:0;background:transparent;color:#71877d;font:inherit;font-size:13px;padding:10px 14px;border-radius:10px}
+.home-recovery-link strong{color:#087d5b;text-decoration:underline;text-underline-offset:4px}
+.home-recovery-link:hover{background:#edf7f1}
+.recovery-grid{margin-top:20px}
