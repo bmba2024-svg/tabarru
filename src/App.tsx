@@ -7,13 +7,14 @@ type Governorate = { id: string; name_ar: string };
 type District = { id: string; governorate_id: string; name_ar: string };
 type Donor = { id: string; full_name: string; blood_type: string; governorate_name: string; district_name: string; last_donation_date: string | null; phone: string | null; whatsapp: string | null; notes: string | null };
 type RecoveryRequest = { id: string; full_name: string; registered_phone: string; contact_phone: string; reason: string; status: "pending" | "approved" | "rejected"; admin_notes: string | null; created_at: string; reviewed_at: string | null };
+type DeletionRequest = { id: string; full_name: string; registered_phone: string; contact_phone: string; reason: string; status: "pending" | "deleted" | "rejected" | "needs_review"; admin_notes: string | null; created_at: string; reviewed_at: string | null };
 const ADMIN_EMAIL = "m.m.farae7@gmail.com";
 
 const bloodTypes = ["A+","A-","B+","B-","AB+","AB-","O+","O-"];
 const emptyForm = { full_name:"", phone:"", whatsapp:"", blood_type:"", governorate_id:"", district_id:"", last_donation_date:"", notes:"", consent_to_publish:false, publish_phone:false, publish_whatsapp:false };
 
 export default function App() {
-  const [view, setView] = useState<"home"|"search"|"register"|"recovery">("home");
+  const [view, setView] = useState<"home"|"search"|"register"|"recovery"|"deletion">("home");
   const [governorates, setGovernorates] = useState<Governorate[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
   const [donors, setDonors] = useState<Donor[]>([]);
@@ -22,11 +23,13 @@ export default function App() {
   const [bloodType, setBloodType] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [recoveryForm, setRecoveryForm] = useState({ full_name: "", registered_phone: "", contact_phone: "", reason: "" });
+  const [deletionForm, setDeletionForm] = useState({ full_name: "", registered_phone: "", contact_phone: "", reason: "" });
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [adminUser, setAdminUser] = useState<User | null>(null);
   const [adminRows, setAdminRows] = useState<RecoveryRequest[]>([]);
+  const [deletionRows, setDeletionRows] = useState<DeletionRequest[]>([]);
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
   const [adminLoading, setAdminLoading] = useState(false);
   const [adminNotice, setAdminNotice] = useState("");
@@ -58,12 +61,14 @@ export default function App() {
   useEffect(() => {
     if (!isAdminRoute || !supabase || adminUser?.email?.toLowerCase() !== ADMIN_EMAIL || !adminUser.email_confirmed_at) return;
     setAdminLoading(true);
-    void supabase.from("donor_recovery_requests").select("id,full_name,registered_phone,contact_phone,reason,status,admin_notes,created_at,reviewed_at").order("created_at", { ascending: false })
-      .then(({ data, error: requestError }) => {
-        if (requestError) setAdminNotice("تعذر تحميل الطلبات. تحقق من صلاحية المدير وتسجيل الدخول.");
-        else setAdminRows((data ?? []) as RecoveryRequest[]);
-        setAdminLoading(false);
-      });
+    void Promise.all([
+      supabase.from("donor_recovery_requests").select("id,full_name,registered_phone,contact_phone,reason,status,admin_notes,created_at,reviewed_at").order("created_at", { ascending: false }),
+      supabase.from("donor_deletion_requests").select("id,full_name,registered_phone,contact_phone,reason,status,admin_notes,created_at,reviewed_at").order("created_at", { ascending: false })
+    ]).then(([recovery, deletion]) => {
+      if (recovery.error || deletion.error) setAdminNotice("تعذر تحميل الطلبات. تحقق من صلاحية المدير وتسجيل الدخول.");
+      else { setAdminRows((recovery.data ?? []) as RecoveryRequest[]); setDeletionRows((deletion.data ?? []) as DeletionRequest[]); }
+      setAdminLoading(false);
+    });
   }, [isAdminRoute, adminUser]);
 
   async function sendAdminMagicLink() {
@@ -80,11 +85,12 @@ export default function App() {
   async function refreshAdminRequests() {
     if (!supabase) return;
     setAdminLoading(true); setAdminNotice("");
-    const { data, error: requestError } = await supabase.from("donor_recovery_requests")
-      .select("id,full_name,registered_phone,contact_phone,reason,status,admin_notes,created_at,reviewed_at")
-      .order("created_at", { ascending: false });
-    if (requestError) setAdminNotice("تعذر تحديث القائمة. تأكد من أنك مسجل بحساب المدير.");
-    else setAdminRows((data ?? []) as RecoveryRequest[]);
+    const [recovery, deletion] = await Promise.all([
+      supabase.from("donor_recovery_requests").select("id,full_name,registered_phone,contact_phone,reason,status,admin_notes,created_at,reviewed_at").order("created_at", { ascending: false }),
+      supabase.from("donor_deletion_requests").select("id,full_name,registered_phone,contact_phone,reason,status,admin_notes,created_at,reviewed_at").order("created_at", { ascending: false })
+    ]);
+    if (recovery.error || deletion.error) setAdminNotice("تعذر تحديث القائمة. تأكد من أنك مسجل بحساب المدير.");
+    else { setAdminRows((recovery.data ?? []) as RecoveryRequest[]); setDeletionRows((deletion.data ?? []) as DeletionRequest[]); }
     setAdminLoading(false);
   }
 
@@ -102,6 +108,33 @@ export default function App() {
       await refreshAdminRequests();
     }
     setAdminLoading(false);
+  }
+
+  async function submitDeletion(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!supabase) return;
+    setLoading(true); setError(""); setMessage("");
+    const { error: requestError } = await supabase.rpc("submit_donor_deletion_request", {
+      p_full_name: deletionForm.full_name.trim(), p_registered_phone: deletionForm.registered_phone.trim(),
+      p_contact_phone: deletionForm.contact_phone.trim(), p_reason: deletionForm.reason.trim()
+    });
+    if (requestError) setError(requestError.message.includes("pending") ? "يوجد طلب حذف قيد المراجعة لهذا الرقم. يرجى انتظار رد الإدارة." : "تعذر إرسال الطلب حالياً. تحقق من البيانات وحاول مجدداً.");
+    else { setMessage("تم استلام طلب حذف بياناتك. ستتواصل معك الإدارة للتحقق من الملكية قبل اتخاذ القرار. لن تُحذف البيانات تلقائياً."); setDeletionForm({ full_name: "", registered_phone: "", contact_phone: "", reason: "" }); }
+    setLoading(false);
+  }
+  async function reviewDeletionRequest(row: DeletionRequest, decision: "delete" | "reject") {
+    if (!supabase) return;
+    if (!window.confirm(decision === "delete" ? "تأكيد حذف سجل المتبرع نهائياً؟ لن يتم الحذف إلا إذا تطابق الاسم ورقم الهاتف مع سجل واحد فقط." : "تأكيد رفض طلب حذف البيانات؟")) return;
+    setAdminLoading(true); setAdminNotice("");
+    const { data, error: reviewError } = await supabase.rpc("review_donor_deletion_request", {
+      p_request_id: row.id, p_decision: decision, p_admin_notes: adminNotes[row.id]?.trim() || null
+    });
+    if (reviewError) setAdminNotice("تعذر تنفيذ القرار. تحقق من صلاحية المدير وحاول مجدداً.");
+    else if (data === "deleted") setAdminNotice("تم حذف سجل المتبرع وحفظ سجل الطلب للمراجعة.");
+    else if (data === "rejected") setAdminNotice("تم رفض طلب الحذف.");
+    else if (data === "not_found") setAdminNotice("لم يتم العثور على سجل مطابق؛ لم يتم حذف أي بيانات.");
+    else if (data === "multiple_matches") setAdminNotice("وجدنا أكثر من سجل مطابق؛ لم يتم حذف أي بيانات، والطلب يحتاج مراجعة يدوية.");
+    else setAdminNotice("تم تحديث حالة الطلب.");
+    await refreshAdminRequests(); setAdminLoading(false);
   }
 
   async function searchDonors() {
@@ -160,7 +193,7 @@ export default function App() {
         {verifiedAdmin && <button className="top-link" onClick={()=>{if(supabase) void supabase.auth.signOut();}}><LogOut size={17}/> تسجيل الخروج</button>}
       </header>
       <main className="admin-main">
-        <div className="page-heading"><span className="eyebrow"><LockKeyhole size={15}/> دخول خاص ومقيّد</span><h1>لوحة إدارة طلبات الاستعادة</h1><p>هذه الصفحة مخصصة لحساب المدير المصرّح له فقط.</p></div>
+        <div className="page-heading"><span className="eyebrow"><LockKeyhole size={15}/> دخول خاص ومقيّد</span><h1>لوحة إدارة الطلبات</h1><p>هذه الصفحة مخصصة لحساب المدير المصرّح له فقط.</p></div>
         {!supabase && <div className="alert error">اتصال قاعدة البيانات غير مهيأ.</div>}
         {supabase && !verifiedAdmin && <section className="panel admin-login-panel">
           <div className="admin-lock-icon"><LockKeyhole size={30}/></div>
@@ -170,7 +203,7 @@ export default function App() {
           {adminUser ? <button className="primary-btn submit-btn" onClick={()=>{if(supabase) void supabase.auth.signOut();}}><LogOut size={18}/> تسجيل الخروج</button> : <button className="primary-btn submit-btn" disabled={adminLoading} onClick={()=>void sendAdminMagicLink()}>{adminLoading ? "جارٍ الإرسال..." : "إرسال رابط الدخول إلى بريدي"} <ArrowLeft size={18}/></button>}
         </section>}
         {verifiedAdmin && <section className="admin-content">
-          <div className="admin-toolbar"><div><strong>طلبات استعادة الملكية</strong><small>مسجل الدخول: {ADMIN_EMAIL}</small></div><button className="secondary-btn" disabled={adminLoading} onClick={()=>void refreshAdminRequests()}><RefreshCw size={16}/> تحديث</button></div>
+          <div className="admin-toolbar"><div><strong>إدارة طلبات المتبرعين</strong><small>طلبات الاستعادة والحذف — {ADMIN_EMAIL}</small></div><button className="secondary-btn" disabled={adminLoading} onClick={()=>void refreshAdminRequests()}><RefreshCw size={16}/> تحديث</button></div>
           {adminNotice && <div className="alert">{adminNotice}</div>}
           {adminLoading && <div className="panel admin-empty">جارٍ تحميل البيانات...</div>}
           {!adminLoading && adminRows.length === 0 && <div className="panel admin-empty">لا توجد طلبات استعادة حتى الآن.</div>}
@@ -179,6 +212,14 @@ export default function App() {
             <div className="admin-details"><p><b>الهاتف المسجل:</b> <a href={`tel:${row.registered_phone}`}>{row.registered_phone}</a></p><p><b>رقم التواصل الحالي:</b> <a href={`tel:${row.contact_phone}`}>{row.contact_phone}</a></p><p><b>تفاصيل إثبات الملكية:</b> {row.reason}</p></div>
             <label className="admin-notes-label">ملاحظات الإدارة<textarea rows={2} value={adminNotes[row.id] ?? row.admin_notes ?? ""} onChange={e=>setAdminNotes(v=>({...v,[row.id]:e.target.value}))} placeholder="ملاحظات داخلية لا تظهر لصاحب الطلب"/></label>
             {row.status === "pending" && <div className="admin-actions"><button className="admin-approve" disabled={adminLoading} onClick={()=>void reviewRecoveryRequest(row,"approved")}><CheckCircle2 size={17}/> موافقة</button><button className="admin-reject" disabled={adminLoading} onClick={()=>void reviewRecoveryRequest(row,"rejected")}><XCircle size={17}/> رفض</button></div>}
+          </article>)}</div>
+          <div className="admin-section-title">طلبات حذف البيانات</div>
+          {!adminLoading && deletionRows.length === 0 && <div className="panel admin-empty">لا توجد طلبات حذف حتى الآن.</div>}
+          <div className="admin-request-list">{deletionRows.map(row=><article className="panel admin-request-card" key={row.id}>
+            <div className="admin-request-head"><div><h2>{row.full_name}</h2><small>{new Date(row.created_at).toLocaleString("ar-YE")}</small></div><span className={`admin-status ${row.status === "pending" ? "status-pending" : row.status === "deleted" ? "status-approved" : row.status === "rejected" ? "status-rejected" : "status-review"}`}>{row.status === "pending" ? "قيد المراجعة" : row.status === "deleted" ? "تم الحذف" : row.status === "rejected" ? "مرفوض" : "يتطلب مراجعة"}</span></div>
+            <div className="admin-details"><p><b>الهاتف المسجل:</b> <a href={`tel:${row.registered_phone}`}>{row.registered_phone}</a></p><p><b>رقم التواصل:</b> <a href={`tel:${row.contact_phone}`}>{row.contact_phone}</a></p><p><b>سبب الطلب وإثبات الملكية:</b> {row.reason}</p></div>
+            <label className="admin-notes-label">ملاحظات الإدارة<textarea rows={2} value={adminNotes[row.id] ?? row.admin_notes ?? ""} onChange={e=>setAdminNotes(v=>({...v,[row.id]:e.target.value}))} placeholder="ملاحظات داخلية لا تظهر لصاحب الطلب"/></label>
+            {row.status === "pending" && <div className="admin-actions"><button className="admin-approve" disabled={adminLoading} onClick={()=>void reviewDeletionRequest(row,"delete")}><CheckCircle2 size={17}/> تحقق وحذف</button><button className="admin-reject" disabled={adminLoading} onClick={()=>void reviewDeletionRequest(row,"reject")}><XCircle size={17}/> رفض</button></div>}
           </article>)}</div>
         </section>}
       </main>
@@ -202,8 +243,8 @@ export default function App() {
           <span className="choice-arrow"><ArrowLeft size={19}/></span>
         </button>
       </section>}
-      {view === "home" && <><section className="home-message" aria-label="رسالة إنسانية"><span className="message-mark">♥</span><p>قد تكون قطرة دم منك... <strong>سببًا في حياة إنسان.</strong></p><small>تبرّع بإنسانية، فالعطاء حياة.</small></section><button className="home-recovery-link" onClick={()=>{setError("");setMessage("");setView("recovery");}}>سجّلت بياناتك وتريد تعديلها؟ <strong>استعادة ملكية السجل</strong></button></>}
-      {view !== "home" && <div className="page-heading"><button className="back-btn" onClick={()=>setView("home")}><ArrowLeft size={18}/> الرئيسية</button><span className="eyebrow">منصة تبرع بالدم في اليمن</span><h1>{view === "search" ? "ابحث عن متبرع" : view === "register" ? "أضف معلوماتك كمتبرع" : "استعادة ملكية بياناتي"}</h1><p>{view === "search" ? "اختر المحافظة والمديرية وفصيلة الدم للوصول إلى المتبرعين." : view === "register" ? "ساهم في مساعدة المرضى بتسجيل بياناتك ومشاركة ما تسمح بنشره فقط." : "إذا فقدت الوصول إلى رقمك القديم، أرسل طلباً للإدارة لمراجعة ملكية السجل."}</p></div>}
+      {view === "home" && <><section className="home-message" aria-label="رسالة إنسانية"><span className="message-mark">♥</span><p>قد تكون قطرة دم منك... <strong>سببًا في حياة إنسان.</strong></p><small>تبرّع بإنسانية، فالعطاء حياة.</small></section><button className="home-recovery-link" onClick={()=>{setError("");setMessage("");setView("recovery");}}>سجّلت بياناتك وتريد تعديلها؟ <strong>استعادة ملكية السجل</strong></button><button className="home-recovery-link home-deletion-link" onClick={()=>{setError("");setMessage("");setView("deletion");}}>تريد حذف بياناتك من المنصة؟ <strong>طلب حذف بياناتي</strong></button></>}
+      {view !== "home" && <div className="page-heading"><button className="back-btn" onClick={()=>setView("home")}><ArrowLeft size={18}/> الرئيسية</button><span className="eyebrow">منصة تبرع بالدم في اليمن</span><h1>{view === "search" ? "ابحث عن متبرع" : view === "register" ? "أضف معلوماتك كمتبرع" : view === "recovery" ? "استعادة ملكية بياناتي" : "طلب حذف بياناتي"}</h1><p>{view === "search" ? "اختر المحافظة والمديرية وفصيلة الدم للوصول إلى المتبرعين." : view === "register" ? "ساهم في مساعدة المرضى بتسجيل بياناتك ومشاركة ما تسمح بنشره فقط." : view === "recovery" ? "إذا فقدت الوصول إلى رقمك القديم، أرسل طلباً للإدارة لمراجعة ملكية السجل." : "أرسل طلباً لحذف بياناتك، وستتحقق الإدارة من ملكية السجل قبل الحذف."}</p></div>}
       {view === "search" && <section className="panel">
         <div className="filter-grid"><label>المحافظة<select value={governorateId} onChange={e=>{setGovernorateId(e.target.value);setDistrictId("");}}><option value="">كل المحافظات</option>{governorates.map(g=><option key={g.id} value={g.id}>{g.name_ar}</option>)}</select></label><label>المديرية<select value={districtId} onChange={e=>setDistrictId(e.target.value)} disabled={!governorateId}><option value="">كل المديريات</option>{visibleDistricts.map(d=><option key={d.id} value={d.id}>{d.name_ar}</option>)}</select></label><label>فصيلة الدم<select value={bloodType} onChange={e=>setBloodType(e.target.value)}><option value="">كل الفصائل</option>{bloodTypes.map(b=><option key={b}>{b}</option>)}</select></label><button className="primary-btn search-btn" onClick={searchDonors} disabled={loading}><Search size={18}/>{loading?"جارٍ البحث...":"ابحث الآن"}</button></div>
         {error && <div className="alert error">{error}</div>}{message && <div className="alert">{message}</div>}
@@ -220,6 +261,17 @@ export default function App() {
         </div>
         {error && <div className="alert error">{error}</div>}{message && <div className="alert">{message}</div>}
         <button className="primary-btn submit-btn" disabled={loading}>{loading?"جارٍ إرسال الطلب...":"إرسال طلب استعادة الملكية"} <ArrowLeft size={18}/></button>
+      </form></section>}
+      {view === "deletion" && <section className="panel form-panel"><form onSubmit={submitDeletion}>
+        <div className="consent-box"><strong><ShieldCheck size={18}/> حماية بياناتك قبل الحذف</strong><p>طلب الحذف لا يحذف بياناتك فوراً. ستراجع الإدارة الاسم ورقم الهاتف وتتواصل معك للتحقق من ملكية السجل. إذا لم يوجد سجل واحد مطابق أو وُجد أكثر من سجل، فلن يتم حذف أي سجل تلقائياً. لا تكتب كلمات مرور أو رموز تحقق أو معلومات صحية حساسة.</p></div>
+        <div className="form-grid recovery-grid">
+          <label>الاسم الكامل المسجل<input required minLength={3} maxLength={120} value={deletionForm.full_name} onChange={e=>setDeletionForm(v=>({...v,full_name:e.target.value}))} placeholder="الاسم الذي استخدمته عند التسجيل"/></label>
+          <label>رقم الهاتف المسجل<input required type="tel" minLength={7} maxLength={25} value={deletionForm.registered_phone} onChange={e=>setDeletionForm(v=>({...v,registered_phone:e.target.value}))} placeholder="الرقم الموجود في سجل المتبرع"/></label>
+          <label className="full">رقم تواصل حالي<input required type="tel" minLength={7} maxLength={25} value={deletionForm.contact_phone} onChange={e=>setDeletionForm(v=>({...v,contact_phone:e.target.value}))} placeholder="رقم يمكن للإدارة التواصل معك عليه"/></label>
+          <label className="full">معلومات تساعد على إثبات ملكية السجل<textarea required minLength={20} maxLength={1000} rows={4} value={deletionForm.reason} onChange={e=>setDeletionForm(v=>({...v,reason:e.target.value}))} placeholder="اذكر سبب الحذف وأي تفاصيل تساعد الإدارة في التحقق من ملكيتك للسجل."/></label>
+        </div>
+        {error && <div className="alert error">{error}</div>}{message && <div className="alert">{message}</div>}
+        <button className="primary-btn submit-btn" disabled={loading}>{loading?"جارٍ إرسال الطلب...":"إرسال طلب حذف البيانات"} <ArrowLeft size={18}/></button>
       </form></section>}
       {view === "register" && <section className="panel form-panel"><form onSubmit={submitDonor}><div className="form-grid"><label>الاسم الكامل<input required minLength={3} value={form.full_name} onChange={e=>updateForm("full_name",e.target.value)} placeholder="اكتب اسمك الكامل"/></label><label>رقم الهاتف<input required type="tel" value={form.phone} onChange={e=>updateForm("phone",e.target.value)} placeholder="مثال: 7xxxxxxxx"/></label><label>رقم واتساب (اختياري)<input type="tel" value={form.whatsapp} onChange={e=>updateForm("whatsapp",e.target.value)} placeholder="رقم واتساب"/></label><label>فصيلة الدم<select required value={form.blood_type} onChange={e=>updateForm("blood_type",e.target.value)}><option value="">اختر فصيلة الدم</option>{bloodTypes.map(b=><option key={b}>{b}</option>)}</select></label><label>المحافظة<select required value={form.governorate_id} onChange={e=>{updateForm("governorate_id",e.target.value);updateForm("district_id","");}}><option value="">اختر المحافظة</option>{governorates.map(g=><option key={g.id} value={g.id}>{g.name_ar}</option>)}</select></label><label>المديرية<select value={form.district_id} onChange={e=>updateForm("district_id",e.target.value)} disabled={!form.governorate_id}><option value="">اختر المديرية (اختياري)</option>{visibleDistricts.map(d=><option key={d.id} value={d.id}>{d.name_ar}</option>)}</select></label><label>تاريخ آخر تبرع<input type="date" value={form.last_donation_date} onChange={e=>updateForm("last_donation_date",e.target.value)}/></label><label className="full">ملاحظات صحية (اختيارية وخاصة)<textarea rows={3} value={form.notes} onChange={e=>updateForm("notes",e.target.value)} placeholder="هذه الملاحظات لا تظهر للزوار."/></label></div>
         <div className="consent-box"><strong><ShieldCheck size={18}/> الخصوصية والموافقة</strong><p>بموافقتك، تسمح بعرض اسمك وفصيلة دمك وموقعك في نتائج البحث. رقم الهاتف وواتساب لا يظهران إلا إذا اخترت ذلك بشكل منفصل. الملاحظات الصحية خاصة ولا تُعرض.</p><label className="check"><input type="checkbox" required checked={form.consent_to_publish} onChange={e=>updateForm("consent_to_publish",e.target.checked)}/> أوافق على نشر ملف المتبرع بالمعلومات الأساسية أعلاه.</label><label className="check"><input type="checkbox" checked={form.publish_phone} onChange={e=>updateForm("publish_phone",e.target.checked)}/> أوافق على إظهار رقم هاتفي للباحثين.</label><label className="check"><input type="checkbox" checked={form.publish_whatsapp} onChange={e=>updateForm("publish_whatsapp",e.target.checked)}/> أوافق على إظهار رقم واتساب للباحثين.</label></div>
