@@ -41,6 +41,7 @@ npm run build
   npm install
   npm run build
   npx cap add android
+  mkdir -p assets && cp public/logo.svg assets/logo.svg
   npx @capacitor/assets generate --android --assetPath assets --iconBackgroundColor "#087f5b" --splashBackgroundColor "#f6faf7"
   npx cap sync android
   ```
