@@ -32,3 +32,17 @@ npm run build
 - البحث يتم عبر دالة محددة تعيد أرقام الاتصال فقط عند موافقة صاحبها.
 - الملاحظات الصحية لا تظهر في نتائج البحث.
 - يجب على المتبرع الموافقة على نشر ملفه الأساسي.
+
+## تطبيق Android
+- معرّف التطبيق الثابت: `com.tabarru.blooddonation`.
+- يعتمد التطبيق على Capacitor 9 ويستخدم ملفات الموقع المبنية داخل `dist`.
+- لإعداد مشروع Android محلياً:
+  ```bash
+  npm install
+  npm run build
+  npx cap add android
+  npx @capacitor/assets generate --android --assetPath assets --iconBackgroundColor "#087f5b" --splashBackgroundColor "#f6faf7"
+  npx cap sync android
+  ```
+- ملف البناء الآلي `.github/workflows/android-debug.yml` ينتج APK تجريبياً موقّعاً بمفتاح Debug فقط، وليس إصدار Google Play.
+- لا تحفظ ملف keystore أو كلمات مروره في المستودع. إصدار Google Play يحتاج Upload Key ثابتاً محفوظاً في GitHub Actions Secrets.
