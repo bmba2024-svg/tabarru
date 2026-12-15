@@ -12,13 +12,13 @@
   "theme_color": "#087f5b",
   "icons": [
     {
-      "src": "/logo.svg",
+      "src": "/tabarru-logo-v3.svg?v=3",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/logo.svg",
+      "src": "/tabarru-logo-v3.svg?v=3",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"
