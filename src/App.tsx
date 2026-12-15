@@ -189,7 +189,7 @@ export default function App() {
   if (isAdminRoute) {
     const verifiedAdmin = adminUser?.email?.toLowerCase() === ADMIN_EMAIL && Boolean(adminUser.email_confirmed_at);
     return <div className="app-shell admin-shell">
-      <header className="topbar"><a className="brand" href="/" onClick={e=>{e.preventDefault();window.location.href="/";}}><img className="brand-mark" src="/logo.svg" alt="شعار تبرع"/><span><b>إدارة تبرع</b><small>منطقة خاصة بالمدير</small></span></a>
+      <header className="topbar"><a className="brand" href="/" onClick={e=>{e.preventDefault();window.location.href="/";}}><img className="brand-mark" src="/tabarru-logo-v3.svg" alt="شعار تبرع"/><span><b>إدارة تبرع</b><small>منطقة خاصة بالمدير</small></span></a>
         {verifiedAdmin && <button className="top-link" onClick={()=>{if(supabase) void supabase.auth.signOut();}}><LogOut size={17}/> تسجيل الخروج</button>}
       </header>
       <main className="admin-main">
@@ -227,7 +227,7 @@ export default function App() {
   }
 
   return <div className="app-shell">
-    <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setView("home");}}><img className="brand-mark" src="/logo.svg" alt="شعار تبرّع"/><span><b>تبرع</b><small>قطرة منك.. حياة لغيرك</small></span></a><button className="top-link" onClick={()=>setView("search")}><Users size={17}/> المتبرعون</button></header>
+    <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();setView("home");}}><img className="brand-mark" src="/tabarru-logo-v3.svg" alt="شعار تبرّع"/><span><b>تبرع</b><small>قطرة منك.. حياة لغيرك</small></span></a><button className="top-link" onClick={()=>setView("search")}><Users size={17}/> المتبرعون</button></header>
     <main>
       {view === "home" && <section className="home-choices" aria-label="الخدمات الرئيسية">
         <button className="choice-card choice-register" onClick={()=>setView("register")}>
@@ -278,7 +278,7 @@ export default function App() {
         {error && <div className="alert error">{error}</div>}<button className="primary-btn submit-btn" disabled={loading}>{loading?"جارٍ حفظ البيانات...":"حفظ بياناتي كمتبرع"} <ArrowLeft size={18}/></button></form></section>}
       
     </main>
-    <footer><div className="footer-brand"><img className="footer-logo" src="/logo.svg" alt=""/> تبرع</div><span>منصة مجتمعية لتسهيل الوصول إلى متبرعي الدم في اليمن</span><small>تبرع ليست جهة طبية، ولا تتحقق من أهلية التبرع. يرجى استشارة المختصين قبل التبرع.</small></footer>
+    <footer><div className="footer-brand"><img className="footer-logo" src="/tabarru-logo-v3.svg" alt=""/> تبرع</div><span>منصة مجتمعية لتسهيل الوصول إلى متبرعي الدم في اليمن</span><small>تبرع ليست جهة طبية، ولا تتحقق من أهلية التبرع. يرجى استشارة المختصين قبل التبرع.</small></footer>
     {!isSupabaseConfigured && <div className="setup-banner"><Activity size={17}/> الواجهة جاهزة، وبانتظار إعداد مفاتيح اتصال قاعدة بيانات Tabarru.</div>}
   </div>;
 }
